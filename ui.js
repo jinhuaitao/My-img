@@ -52,11 +52,22 @@ html.dark{
 }
 html,body{height:100%}
 body{
-  margin:0;background:var(--bg);color:var(--text);
+  margin:0;color:var(--text);
   font-family:"Inter","PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,-apple-system,sans-serif;
   font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased;
+  background:
+    radial-gradient(1100px 520px at 100% -12%, rgba(99,102,241,.08), transparent 62%),
+    radial-gradient(900px 480px at -10% 110%, rgba(14,165,233,.06), transparent 60%),
+    var(--bg);
   transition:background-color .25s ease,color .25s ease;
 }
+html.dark body{
+  background:
+    radial-gradient(1100px 520px at 100% -12%, rgba(99,102,241,.14), transparent 62%),
+    radial-gradient(900px 480px at -10% 110%, rgba(14,165,233,.08), transparent 60%),
+    var(--bg);
+}
+::selection{background:var(--accent-soft);color:var(--accent-text)}
 [v-cloak]{display:none!important}
 button{font:inherit;color:inherit}
 a{color:inherit;text-decoration:none}
@@ -221,7 +232,7 @@ html.dark .auth-glow{opacity:.35}
 .user-text{display:flex;flex-direction:column;line-height:1.3;min-width:0}
 .user-text strong{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .user-text span{font-size:11px;color:var(--text-3)}
-.main{flex:1;min-width:0;display:flex;flex-direction:column;background:var(--bg)}
+.main{flex:1;min-width:0;display:flex;flex-direction:column;background:transparent}
 .topbar{height:64px;flex:none;display:flex;align-items:center;gap:12px;padding:0 22px;
   background:var(--surface);border-bottom:1px solid var(--border)}
 .topbar-title{min-width:0;flex:1}
@@ -266,7 +277,8 @@ html.dark .auth-glow{opacity:.35}
 .recent-item img{width:100%;height:100%;object-fit:cover;display:block}
 
 /* ---------- 图库 ---------- */
-.toolbar{display:flex;align-items:center;gap:10px;padding:11px;flex-wrap:wrap}
+.toolbar{display:flex;align-items:center;gap:10px;padding:11px;flex-wrap:wrap;
+  position:sticky;top:0;z-index:30;box-shadow:var(--shadow-xs)}
 .search{position:relative;flex:1;min-width:190px;max-width:340px}
 .search>.ic{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--text-3);pointer-events:none}
 .search-input{padding-left:37px;padding-right:38px;height:38px}
@@ -281,15 +293,22 @@ html.dark .auth-glow{opacity:.35}
   border:1px solid var(--border);box-shadow:var(--shadow-xs);transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
 .tile:hover{transform:translateY(-3px);box-shadow:var(--shadow-md);border-color:var(--border-2)}
 .tile.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
-.tile-hit{display:block;width:100%;padding:0;border:0;background:var(--surface-3);cursor:pointer;aspect-ratio:1}
-.tile-hit img{width:100%;height:100%;object-fit:cover;display:block}
+.tile-hit{display:block;width:100%;padding:0;border:0;background:var(--surface-3);cursor:pointer;aspect-ratio:1;overflow:hidden}
+.tile-hit img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .38s cubic-bezier(.16,1,.3,1)}
+.tile:hover .tile-hit img{transform:scale(1.045)}
 .tile-ov{position:absolute;inset:auto 0 0 0;padding:22px 10px 9px;display:flex;align-items:flex-end;gap:8px;
   background:linear-gradient(to top,rgba(6,9,18,.82),rgba(6,9,18,0));opacity:0;transition:opacity .18s ease;pointer-events:none}
 .tile:hover .tile-ov{opacity:1}
 .tile-name{color:#fff;font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
 .tile-size{color:rgba(255,255,255,.72);font-size:11px;flex:none}
-.tile-check{position:absolute;top:9px;right:9px;width:23px;height:23px;border-radius:8px;display:flex;
-  align-items:center;justify-content:center;background:var(--accent);color:#fff;box-shadow:var(--shadow-sm)}
+.tile-check{position:absolute;top:9px;left:9px;width:23px;height:23px;border-radius:8px;display:flex;
+  align-items:center;justify-content:center;background:rgba(255,255,255,.94);color:transparent;
+  border:1.5px solid rgba(15,23,41,.2);box-shadow:var(--shadow-sm);transition:background-color .15s,border-color .15s,color .15s;
+  pointer-events:none}
+html.dark .tile-check{background:rgba(16,19,32,.86);border-color:rgba(255,255,255,.32)}
+.tile-check.on{background:var(--accent);border-color:var(--accent);color:#fff}
+html.dark .tile-check.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.tile.sel .tile-hit img{transform:scale(.97)}
 .tile-acts{position:absolute;top:9px;right:9px;display:flex;gap:5px;opacity:0;transform:translateY(-4px);transition:.18s}
 .tile:hover .tile-acts{opacity:1;transform:none}
 .tile-acts button{width:29px;height:29px;border-radius:9px;border:0;display:flex;align-items:center;justify-content:center;
@@ -383,7 +402,7 @@ html.dark .auth-glow{opacity:.35}
 
 /* ---------- 上传面板 ---------- */
 .upload-panel{position:fixed;right:22px;bottom:22px;z-index:110;width:340px;max-height:62vh;display:flex;
-  flex-direction:column;box-shadow:var(--shadow-lg);animation:slidein .3s cubic-bezier(.16,1,.3,1)}
+  flex-direction:column;box-shadow:var(--shadow-lg);animation:slidein .3s cubic-bezier(.16,1,.3,1);overflow:hidden}
 @keyframes slidein{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
 .upload-head{display:flex;align-items:center;gap:10px;padding:13px 15px;border-bottom:1px solid var(--border)}
 .upload-head>div{flex:1;display:flex;align-items:baseline;gap:8px}
@@ -456,6 +475,87 @@ html.dark .auth-glow{opacity:.35}
   .topbar-actions .btn-primary span{display:none}
   .topbar-actions .btn-primary{width:38px;padding:0}
 }
+
+/* ---------- v10.0 视觉增强与新组件 ---------- */
+kbd{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 7px;
+  border-radius:7px;background:var(--surface-3);border:1px solid var(--border-2);border-bottom-width:2px;
+  font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;color:var(--text-2);line-height:1;white-space:nowrap}
+.stat{transition:transform .18s ease,box-shadow .18s ease}
+.stat:hover{transform:translateY(-2px);box-shadow:var(--shadow-sm)}
+.auth-brand h1{font-size:22px;font-weight:650;letter-spacing:-.02em}
+.auth-feats{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:22px}
+.auth-feat{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 10px;border-radius:999px;
+  background:var(--surface-2);border:1px solid var(--border);font-size:11.5px;color:var(--text-2);white-space:nowrap}
+.auth-feat .ic{width:13px;height:13px;color:var(--accent-text)}
+.empty-ic{background:linear-gradient(140deg,var(--accent-soft),var(--surface-3));color:var(--accent-text)}
+.dropzone{background:linear-gradient(180deg,var(--surface),var(--surface-2))}
+
+/* 侧栏存储概览 */
+.side-quota{padding:11px 16px 13px;border-top:1px solid var(--border);display:flex;flex-direction:column;gap:7px}
+.side-quota-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--text-3)}
+.side-quota-top strong{font-size:12px;color:var(--text-2);font-weight:600;font-variant-numeric:tabular-nums}
+
+/* 格式分布 */
+.format-body{padding:16px 18px 18px}
+.format-bar{display:flex;height:10px;border-radius:999px;overflow:hidden;background:var(--surface-3);gap:2px}
+.format-bar>i{display:block;height:100%;border-radius:999px;min-width:4px;transition:width .35s ease}
+.format-legend{display:flex;flex-wrap:wrap;gap:9px 18px;margin-top:14px}
+.format-item{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--text-2)}
+.format-dot{width:9px;height:9px;border-radius:3px;flex:none}
+.format-item b{color:var(--text);font-weight:600;font-variant-numeric:tabular-nums}
+.format-item span{color:var(--text-3);font-variant-numeric:tabular-nums}
+
+/* 通用弹窗（重命名 / 快捷键） */
+.modal.sm{width:100%;max-width:460px;max-height:84vh}
+.modal-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px;border-bottom:1px solid var(--border)}
+.modal-head h3{font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px}
+.modal-body{padding:18px;display:flex;flex-direction:column;gap:14px;overflow-y:auto}
+.modal-foot{padding:14px 18px;border-top:1px solid var(--border);display:flex;justify-content:flex-end;gap:8px}
+.field-hint{font-size:12px;color:var(--text-3);line-height:1.6}
+.shortcut-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px 22px}
+.shortcut-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;
+  font-size:13px;color:var(--text-2);border-bottom:1px dashed var(--border)}
+.shortcut-row>span{display:inline-flex;align-items:center;gap:5px}
+.shortcut-group{font-size:11.5px;font-weight:600;color:var(--text-3);text-transform:uppercase;letter-spacing:.05em;margin-top:4px}
+.shortcut-group:first-child{margin-top:0}
+
+/* 复制成功反馈 */
+.btn.copied{color:var(--success)!important;border-color:var(--success)!important}
+.btn-ghost.copied{background:var(--success-soft)!important}
+
+/* 上传总进度 */
+.upload-total{height:4px;background:var(--surface-3);overflow:hidden}
+.upload-total>i{display:block;height:100%;background:var(--accent);border-radius:999px;transition:width .2s ease}
+.upload-total>i.err{background:var(--danger)}
+
+/* 详情图片与工具条细节 */
+.detail-stage>img{box-shadow:0 18px 48px -18px rgba(0,0,0,.45)}
+.detail-tools{gap:2px}
+.detail-nav:disabled{opacity:0!important}
+.detail-side .kv dd{font-variant-numeric:tabular-nums}
+.detail-actions{display:flex;gap:8px;margin-bottom:10px}
+.detail-actions .btn{flex:1}
+
+/* 结果弹窗底部 */
+.result-foot{padding:12px 16px;border-top:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;gap:10px}
+.result-foot span{font-size:12px;color:var(--text-3)}
+
+/* 图片加载失败兜底 */
+.img-broken{object-fit:contain!important;background:var(--surface-3);padding:18%}
+
+/* 触屏设备：悬浮操作常驻 */
+@media (hover:none){
+  .tile-ov{opacity:1;padding-top:34px}
+  .tile-acts{opacity:1;transform:none}
+  .detail-tools,.detail-nav{opacity:1}
+}
+@media (max-width:700px){
+  .shortcut-grid{grid-template-columns:1fr}
+  .result-foot{flex-direction:column;align-items:stretch}
+}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}
 </style>
 </head>
 <body>
@@ -499,6 +599,12 @@ html.dark .auth-glow{opacity:.35}
 <symbol id="i-code" viewBox="0 0 24 24"><path d="M16 18l6-6-6-6"/><path d="M8 6l-6 6 6 6"/></symbol>
 <symbol id="i-hash" viewBox="0 0 24 24"><path d="M4.5 9h15"/><path d="M4.5 15h15"/><path d="M10 3.5L8 20.5"/><path d="M16 3.5l-2 17"/></symbol>
 <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7.5A2.5 2.5 0 015.5 5h3.2l2 2.5h7.8A2.5 2.5 0 0121 10v7.5A2.5 2.5 0 0118.5 20h-13A2.5 2.5 0 013 17.5z"/></symbol>
+<symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2.5"/><path d="M6.5 10h.01"/><path d="M10 10h.01"/><path d="M13.5 10h.01"/><path d="M17 10h.01"/><path d="M7.5 14h9"/></symbol>
+<symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M7.5 10.5L12 15l4.5-4.5"/><path d="M4 19.5h16"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4L18.5 9.5a2.1 2.1 0 00-3-3L5 17v3z"/><path d="M13.5 6.5l3 3"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3l7.5 3v5.5c0 4.6-3 7.8-7.5 9.5-4.5-1.7-7.5-4.9-7.5-9.5V6L12 3z"/><path d="M9 12l2.2 2.2L15.5 10"/></symbol>
+<symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+<symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2.5L4.5 13.5H11l-1 8 8.5-11H12l1-8z"/></symbol>
 </defs>
 </svg>
 
@@ -549,6 +655,11 @@ html.dark .auth-glow{opacity:.35}
           <span>{{ view==='setup' ? '创建并进入' : '登录' }}</span>
         </button>
       </form>
+      <div class="auth-feats">
+        <span class="auth-feat"><svg class="ic"><use href="#i-zap"/></svg>拖拽 / 粘贴上传</span>
+        <span class="auth-feat"><svg class="ic"><use href="#i-images"/></svg>批量管理</span>
+        <span class="auth-feat"><svg class="ic"><use href="#i-shield"/></svg>会话鉴权</span>
+      </div>
       <p class="auth-foot">{{ view==='setup' ? '账号以加盐哈希形式保存在 R2 中' : '会话有效期 30 天，可在设置页修改密码' }}</p>
       <p v-if="view!=='setup'" class="auth-foot" style="margin-top:10px">
         <button type="button" class="btn btn-ghost btn-sm" :disabled="diagBusy" @click="runDiagnose">登录不了？运行人机验证自检</button>
@@ -580,6 +691,10 @@ html.dark .auth-glow{opacity:.35}
           <svg class="ic"><use href="#i-sliders"/></svg><span>系统设置</span>
         </button>
       </nav>
+      <div class="side-quota" title="R2 每月 10 GB 免费额度">
+        <div class="side-quota-top"><span>存储用量</span><strong>{{ fmtSize(totalSize) }} / 10 GB</strong></div>
+        <div class="bar sm"><i :class="{ err: quotaPct > 80 }" :style="{ width: Math.max(2, quotaPct) + '%' }"></i></div>
+      </div>
       <div class="nav-foot">
         <div class="user">
           <div class="avatar">{{ initial }}</div>
@@ -603,6 +718,9 @@ html.dark .auth-glow{opacity:.35}
           <p>{{ tabSubtitle }}</p>
         </div>
         <div class="topbar-actions">
+          <button class="btn btn-ghost btn-icon" title="快捷键（?）" @click="helpOpen = true">
+            <svg class="ic"><use href="#i-keyboard"/></svg>
+          </button>
           <button class="btn btn-ghost btn-icon" title="刷新列表" :disabled="loadingList" @click="loadAll">
             <svg class="ic" :class="{ spin: loadingList }"><use href="#i-refresh"/></svg>
           </button>
@@ -657,8 +775,27 @@ html.dark .auth-glow{opacity:.35}
               </div>
               <span class="chip" :class="quotaPct > 80 ? 'chip-danger' : 'chip-accent'">{{ quotaPct.toFixed(2) }}%</span>
             </div>
-            <div class="bar"><i :style="{ width: Math.max(1, quotaPct) + '%' }"></i></div>
+            <div class="bar"><i :class="{ err: quotaPct > 80 }" :style="{ width: Math.max(1, quotaPct) + '%' }"></i></div>
             <p class="stat-hint">R2 每月免费额度为 10 GB 存储，超出部分按量计费。</p>
+          </div>
+
+          <div v-if="formatStats.length" class="card">
+            <div class="card-head">
+              <div><h3>格式分布</h3><p>按占用空间统计，共 {{ formatStats.length }} 种格式</p></div>
+              <span class="chip chip-accent">{{ formatStats[0].ext.toUpperCase() }} 占比最高</span>
+            </div>
+            <div class="format-body">
+              <div class="format-bar">
+                <i v-for="f in formatStats" :key="f.ext" :style="{ width: f.pct + '%', background: f.color }" :title="f.ext.toUpperCase() + ' · ' + f.count + ' 张 · ' + fmtSize(f.size)"></i>
+              </div>
+              <div class="format-legend">
+                <div v-for="f in formatStats" :key="f.ext" class="format-item">
+                  <i class="format-dot" :style="{ background: f.color }"></i>
+                  <b>{{ f.ext.toUpperCase() }}</b>
+                  <span>{{ f.count }} 张 · {{ fmtSize(f.size) }} · {{ f.pct.toFixed(1) }}%</span>
+                </div>
+              </div>
+            </div>
           </div>
 
           <div class="dropzone" @click="pickFiles">
@@ -675,8 +812,8 @@ html.dark .auth-glow{opacity:.35}
               </button>
             </div>
             <div class="recent-grid">
-              <button v-for="img in recent" :key="img.key" class="recent-item" :title="displayName(img.key)" @click="openDetail(img)">
-                <img :src="fileUrl(img.key)" :alt="displayName(img.key)" loading="lazy">
+              <button v-for="img in recent" :key="img.key" class="recent-item" :title="itemName(img)" @click="openDetail(img)">
+                <img :src="fileUrl(img.key)" :alt="itemName(img)" loading="lazy" @error="onImgError">
               </button>
             </div>
           </div>
@@ -697,7 +834,8 @@ html.dark .auth-glow{opacity:.35}
                 <option value="date_asc">最早上传</option>
                 <option value="size_desc">体积从大到小</option>
                 <option value="size_asc">体积从小到大</option>
-                <option value="name_asc">按文件名</option>
+                <option value="name_asc">名称 A → Z</option>
+                <option value="name_desc">名称 Z → A</option>
               </select>
               <div class="seg">
                 <button :class="{ on: viewMode==='grid' }" title="网格视图" @click="viewMode = 'grid'">
@@ -753,13 +891,13 @@ html.dark .auth-glow{opacity:.35}
           <div v-else-if="viewMode==='grid'" class="grid-view">
             <div v-for="img in filtered" :key="img.key" class="tile" :class="{ sel: isSelected(img.key) }">
               <button class="tile-hit" @click="onTileClick(img)" @contextmenu.prevent="openCtx($event, img)">
-                <img :src="fileUrl(img.key)" :alt="displayName(img.key)" loading="lazy">
+                <img :src="fileUrl(img.key)" :alt="itemName(img)" loading="lazy" @error="onImgError">
               </button>
               <div class="tile-ov">
-                <span class="tile-name" :title="displayName(img.key)">{{ displayName(img.key) }}</span>
+                <span class="tile-name" :title="itemName(img)">{{ itemName(img) }}</span>
                 <span class="tile-size">{{ fmtSize(img.size) }}</span>
               </div>
-              <div v-if="selectMode" class="tile-check"><svg class="ic ic-sm"><use href="#i-check"/></svg></div>
+              <div v-if="selectMode" class="tile-check" :class="{ on: isSelected(img.key) }"><svg class="ic ic-sm"><use href="#i-check"/></svg></div>
               <div v-else class="tile-acts">
                 <button title="预览详情" @click.stop="openDetail(img)"><svg class="ic ic-sm"><use href="#i-eye"/></svg></button>
                 <button title="复制直链" @click.stop="copy(fileUrl(img.key), '直链')"><svg class="ic ic-sm"><use href="#i-link"/></svg></button>
@@ -791,8 +929,8 @@ html.dark .auth-glow{opacity:.35}
                       <svg class="ic ic-sm"><use href="#i-check"/></svg>
                     </button>
                   </td>
-                  <td><img class="thumb" :src="fileUrl(img.key)" :alt="displayName(img.key)" loading="lazy" @click="openDetail(img)"></td>
-                  <td class="td-name" :title="displayName(img.key)" @click="openDetail(img)">{{ displayName(img.key) }}</td>
+                  <td><img class="thumb" :src="fileUrl(img.key)" :alt="itemName(img)" loading="lazy" @error="onImgError" @click="openDetail(img)"></td>
+                  <td class="td-name" :title="itemName(img)" @click="openDetail(img)">{{ itemName(img) }}</td>
                   <td class="muted col-size">{{ fmtSize(img.size) }}</td>
                   <td class="muted col-date">{{ fmtDate(img.uploaded) }}</td>
                   <td class="ta-r">
@@ -942,6 +1080,7 @@ html.dark .auth-glow{opacity:.35}
         <svg class="ic ic-sm"><use href="#i-x"/></svg>
       </button>
     </div>
+    <div class="upload-total"><i :class="{ err: uploadHasError }" :style="{ width: uploadPercent + '%' }"></i></div>
     <div class="upload-list">
       <div v-for="(it, i) in upload.items" :key="i" class="upload-row">
         <div class="upload-row-top">
@@ -970,14 +1109,23 @@ html.dark .auth-glow{opacity:.35}
       </div>
       <div class="result-list">
         <div v-for="it in result.items" :key="it.key" class="result-item">
-          <img :src="it.url" :alt="displayName(it.key)" loading="lazy">
+          <img :src="it.url" :alt="itemName(it)" loading="lazy">
           <div class="result-body">
-            <p class="result-name" :title="displayName(it.key)">{{ displayName(it.key) }}</p>
+            <p class="result-name" :title="itemName(it)">{{ itemName(it) }}</p>
             <p class="result-url" :title="it.url">{{ it.url }}</p>
             <div class="result-acts">
               <button v-for="f in linkFormats(it.url)" :key="f.label" class="btn btn-outline btn-sm" @click="copy(f.value, f.label)">{{ f.label }}</button>
             </div>
           </div>
+        </div>
+      </div>
+      <div class="result-foot">
+        <span>共 {{ result.items.length }} 张图片</span>
+        <div style="display:flex;gap:8px">
+          <button class="btn btn-outline btn-sm" @click="copyAllResult">
+            <svg class="ic ic-sm"><use href="#i-copy"/></svg><span>复制全部直链</span>
+          </button>
+          <button class="btn btn-primary btn-sm" @click="result.open = false">完成</button>
         </div>
       </div>
     </div>
@@ -986,7 +1134,8 @@ html.dark .auth-glow{opacity:.35}
   <div v-if="detail.open && detailItem" class="overlay" @click.self="detail.open = false">
     <div class="modal detail">
       <div class="detail-stage checker">
-        <img :src="detailUrl" :alt="displayName(detailItem.key)" :style="{ transform: 'scale(' + detail.zoom + ') rotate(' + detail.rotate + 'deg)' }">
+        <img :src="detailUrl" :alt="itemName(detailItem)" @load="onDetailLoad" @error="onImgError"
+          :style="{ transform: 'scale(' + detail.zoom + ') rotate(' + detail.rotate + 'deg)' }">
         <div class="detail-tools">
           <button title="缩小" @click="detail.zoom = Math.max(0.25, detail.zoom - 0.25)"><svg class="ic"><use href="#i-zoom-out"/></svg></button>
           <span class="zoom">{{ Math.round(detail.zoom * 100) }}%</span>
@@ -995,29 +1144,41 @@ html.dark .auth-glow{opacity:.35}
           <button title="右转 90°" @click="detail.rotate += 90"><svg class="ic"><use href="#i-rotate-right"/></svg></button>
           <a :href="detailUrl" target="_blank" rel="noopener noreferrer" title="在新窗口打开原图"><svg class="ic"><use href="#i-external"/></svg></a>
         </div>
-        <button v-if="filtered.length > 1" class="detail-nav prev" title="上一张（←）" @click="stepDetail(-1)"><svg class="ic"><use href="#i-chevron-left"/></svg></button>
-        <button v-if="filtered.length > 1" class="detail-nav next" title="下一张（→）" @click="stepDetail(1)"><svg class="ic"><use href="#i-chevron-right"/></svg></button>
+        <button v-if="detailList.length > 1" class="detail-nav prev" title="上一张（←）" @click="stepDetail(-1)"><svg class="ic"><use href="#i-chevron-left"/></svg></button>
+        <button v-if="detailList.length > 1" class="detail-nav next" title="下一张（→）" @click="stepDetail(1)"><svg class="ic"><use href="#i-chevron-right"/></svg></button>
       </div>
       <div class="detail-side">
         <div class="detail-head">
-          <h3 :title="displayName(detailItem.key)"><span>{{ displayName(detailItem.key) }}</span></h3>
+          <h3 :title="itemName(detailItem)"><span>{{ itemName(detailItem) }}</span></h3>
           <button class="btn btn-ghost btn-icon btn-sm" title="关闭" @click="detail.open = false"><svg class="ic"><use href="#i-x"/></svg></button>
         </div>
         <dl class="kv compact">
+          <div><dt>格式</dt><dd>{{ detailFormat }}</dd></div>
+          <div><dt>尺寸</dt><dd>{{ detailSizeText }}</dd></div>
           <div><dt>大小</dt><dd>{{ fmtSize(detailItem.size) }}</dd></div>
           <div><dt>上传时间</dt><dd>{{ fmtDate(detailItem.uploaded) }}</dd></div>
-          <div><dt>位置</dt><dd>{{ detailPos >= 0 ? (detailPos + 1) + ' / ' + filtered.length : '—' }}</dd></div>
+          <div><dt>位置</dt><dd>{{ detailPos >= 0 ? (detailPos + 1) + ' / ' + detailList.length : '—' }}</dd></div>
         </dl>
         <div class="detail-links">
           <div v-for="f in linkFormats(detailUrl)" :key="f.label">
             <span class="link-label">{{ f.label }}</span>
             <div class="link-box">
               <input class="input mono" readonly :value="f.value" @focus="$event.target.select()">
-              <button class="btn btn-outline btn-sm" title="复制" @click="copy(f.value, f.label)"><svg class="ic ic-sm"><use href="#i-copy"/></svg></button>
+              <button class="btn btn-outline btn-sm" :class="{ copied: copiedId === f.label }" :title="copiedId === f.label ? '已复制' : '复制'" @click="copy(f.value, f.label, f.label)">
+                <svg class="ic ic-sm"><use :href="copiedId === f.label ? '#i-check' : '#i-copy'"/></svg>
+              </button>
             </div>
           </div>
         </div>
         <div class="detail-foot">
+          <div class="detail-actions">
+            <a class="btn btn-outline btn-sm" :href="downloadUrl(detailItem.key)" :download="itemName(detailItem)" title="以附件形式下载原图">
+              <svg class="ic ic-sm"><use href="#i-download"/></svg><span>下载</span>
+            </a>
+            <button class="btn btn-outline btn-sm" title="修改展示名称（不改变直链）" @click="openRename(detailItem)">
+              <svg class="ic ic-sm"><use href="#i-edit"/></svg><span>重命名</span>
+            </button>
+          </div>
           <button class="btn btn-danger btn-block" @click="removeKeys([detailItem.key])">
             <svg class="ic ic-sm"><use href="#i-trash"/></svg><span>删除这张图片</span>
           </button>
@@ -1042,6 +1203,8 @@ html.dark .auth-glow{opacity:.35}
 
   <div v-if="ctx.open" class="ctxmenu card" :style="{ left: ctx.x + 'px', top: ctx.y + 'px' }" @click.stop>
     <button @click="ctxAction('preview')"><svg class="ic ic-sm"><use href="#i-eye"/></svg><span>预览详情</span></button>
+    <button @click="ctxAction('rename')"><svg class="ic ic-sm"><use href="#i-edit"/></svg><span>重命名</span></button>
+    <button @click="ctxAction('download')"><svg class="ic ic-sm"><use href="#i-download"/></svg><span>下载原图</span></button>
     <div class="ctx-sep"></div>
     <button @click="ctxAction('url')"><svg class="ic ic-sm"><use href="#i-link"/></svg><span>复制直链</span></button>
     <button @click="ctxAction('md')"><svg class="ic ic-sm"><use href="#i-hash"/></svg><span>复制 Markdown</span></button>
@@ -1049,6 +1212,49 @@ html.dark .auth-glow{opacity:.35}
     <button @click="ctxAction('bb')"><svg class="ic ic-sm"><use href="#i-code"/></svg><span>复制 BBCode</span></button>
     <div class="ctx-sep"></div>
     <button class="danger" @click="ctxAction('delete')"><svg class="ic ic-sm"><use href="#i-trash"/></svg><span>删除图片</span></button>
+  </div>
+
+  <div v-if="renameBox.open" class="overlay" @click.self="closeRename">
+    <div class="modal sm">
+      <div class="modal-head">
+        <h3><svg class="ic"><use href="#i-edit"/></svg><span>重命名图片</span></h3>
+        <button class="btn btn-ghost btn-icon btn-sm" title="关闭" @click="closeRename"><svg class="ic"><use href="#i-x"/></svg></button>
+      </div>
+      <form class="modal-body" @submit.prevent="submitRename">
+        <label class="field">
+          <span>文件名</span>
+          <input ref="renameInput" class="input" v-model="renameBox.value" maxlength="120" placeholder="请输入新的文件名" autocomplete="off">
+        </label>
+        <p class="field-hint">只修改展示名称，图片直链（URL）保持不变；不写扩展名时会自动沿用原扩展名。</p>
+      </form>
+      <div class="modal-foot">
+        <button class="btn btn-outline" @click="closeRename">取消</button>
+        <button class="btn btn-primary" :disabled="renameBox.busy" @click="submitRename">
+          <svg v-if="renameBox.busy" class="ic ic-sm spin"><use href="#i-loader"/></svg>
+          <span>保存</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <div v-if="helpOpen" class="overlay" @click.self="helpOpen = false">
+    <div class="modal sm">
+      <div class="modal-head">
+        <h3><svg class="ic"><use href="#i-keyboard"/></svg><span>键盘快捷键</span></h3>
+        <button class="btn btn-ghost btn-icon btn-sm" title="关闭" @click="helpOpen = false"><svg class="ic"><use href="#i-x"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <div class="shortcut-grid">
+          <div v-for="s in shortcuts" :key="s.label" class="shortcut-row">
+            <span>{{ s.label }}</span>
+            <span><kbd v-for="k in s.keys" :key="k">{{ k }}</kbd></span>
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-primary btn-sm" @click="helpOpen = false">知道了</button>
+      </div>
+    </div>
   </div>
 
   <div class="toasts">
@@ -1072,9 +1278,8 @@ html.dark .auth-glow{opacity:.35}
   <input ref="fileInput" type="file" accept="image/*" multiple class="hidden" style="display:none" @change="onFilePick">
 </div>
 
-<script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
 <script>
-(function () {
+window.__ihStart = function () {
   var Vue3 = window.Vue;
   var createApp = Vue3.createApp;
   var ref = Vue3.ref;
@@ -1090,9 +1295,18 @@ html.dark .auth-glow{opacity:.35}
   var ACCEPT_MIME = ['image/jpeg', 'image/png', 'image/gif', 'image/webp', 'image/avif', 'image/bmp', 'image/x-icon', 'image/svg+xml'];
   var FREE_QUOTA = 10 * 1024 * 1024 * 1024;
   var UPLOAD_CONCURRENCY = 3;
+  var MAX_LOAD_PAGES = 20;
   var PREF_KEY = 'ih_prefs';
   var TOKEN_KEY = 'ih_token';
   var ORIGIN = window.location.origin;
+  var FORMAT_COLORS = ['#6366f1', '#0ea5e9', '#10b981', '#f59e0b', '#ec4899', '#8b5cf6', '#14b8a6', '#f97316', '#64748b'];
+  // 图片加载失败时的占位图（内联 SVG，不额外发请求）
+  var FALLBACK_IMG = 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(
+    '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" fill="#e9ecf3"/>'
+    + '<g fill="none" stroke="#9aa4b5" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">'
+    + '<rect x="24" y="28" width="48" height="40" rx="6"/><circle cx="38" cy="42" r="4"/>'
+    + '<path d="M28 62l12-12 9 9 7-7 12 12"/></g></svg>'
+  );
 
   // Turnstile 浏览器组件的错误码 → 中文修复指引
   var CLIENT_HINTS = {
@@ -1135,8 +1349,14 @@ html.dark .auth-glow{opacity:.35}
 
   function displayName(key) {
     var s = String(key || '');
-    var i = s.indexOf('_');
-    return i >= 0 ? s.slice(i + 1) : s;
+    // 兼容两种 key：v9 的「时间戳_名字」与 v10 的「时间戳_随机6位_名字」
+    return s.replace(/^\d+_(?:[0-9a-f]{6}_)?/, '') || s;
+  }
+
+  function itemName(item) {
+    if (!item) return '';
+    if (item.name) return String(item.name);
+    return displayName(item.key);
   }
 
   function fmtDate(iso) {
@@ -1202,11 +1422,30 @@ html.dark .auth-glow{opacity:.35}
 
       var form = reactive({ username: '', password: '' });
       var pwdForm = reactive({ currentPassword: '', username: '', password: '', confirm: '' });
-      var detail = reactive({ open: false, key: '', zoom: 1, rotate: 0 });
+      var detail = reactive({ open: false, key: '', zoom: 1, rotate: 0, w: 0, h: 0 });
       var ctx = reactive({ open: false, x: 0, y: 0, item: null });
       var confirmBox = reactive({ open: false, title: '', message: '', confirmText: '确定', danger: true, resolve: null });
       var upload = reactive({ open: false, running: false, cancel: false, items: [] });
       var result = reactive({ open: false, items: [] });
+      var renameBox = reactive({ open: false, key: '', value: '', busy: false });
+      var renameInput = ref(null);
+      var copiedId = ref('');
+      var helpOpen = ref(false);
+      var copiedTimer = null;
+
+      var shortcuts = [
+        { label: '上传图片', keys: ['U'] },
+        { label: '聚焦搜索', keys: ['/'] },
+        { label: '图片管理', keys: ['G'] },
+        { label: '仪表盘', keys: ['D'] },
+        { label: '系统设置', keys: ['S'] },
+        { label: '上一张 / 下一张', keys: ['←', '→'] },
+        { label: '重命名（详情）', keys: ['R'] },
+        { label: '删除（选中 / 详情）', keys: ['Delete'] },
+        { label: '全选（批量管理）', keys: ['Ctrl', 'A'] },
+        { label: '关闭弹窗 / 菜单', keys: ['Esc'] },
+        { label: '打开快捷键帮助', keys: ['?'] }
+      ];
 
       var themeOptions = [
         { value: 'light', label: '浅色', icon: '#i-sun' },
@@ -1273,7 +1512,7 @@ html.dark .auth-glow{opacity:.35}
         var q = search.value.trim().toLowerCase();
         if (q) {
           list = list.filter(function (item) {
-            return item.key.toLowerCase().indexOf(q) !== -1 || displayName(item.key).toLowerCase().indexOf(q) !== -1;
+            return item.key.toLowerCase().indexOf(q) !== -1 || itemName(item).toLowerCase().indexOf(q) !== -1;
           });
         }
         var arr = list.slice();
@@ -1282,7 +1521,8 @@ html.dark .auth-glow{opacity:.35}
           if (mode === 'date_asc') return new Date(a.uploaded) - new Date(b.uploaded);
           if (mode === 'size_desc') return b.size - a.size;
           if (mode === 'size_asc') return a.size - b.size;
-          if (mode === 'name_asc') return displayName(a.key).localeCompare(displayName(b.key), 'zh-Hans-CN');
+          if (mode === 'name_asc') return itemName(a).localeCompare(itemName(b), 'zh-Hans-CN');
+          if (mode === 'name_desc') return itemName(b).localeCompare(itemName(a), 'zh-Hans-CN');
           return new Date(b.uploaded) - new Date(a.uploaded);
         });
         return arr;
@@ -1324,24 +1564,82 @@ html.dark .auth-glow{opacity:.35}
         return filtered.value.every(function (item) { return set.indexOf(item.key) !== -1; });
       });
 
+      var detailList = computed(function () {
+        var key = detail.key;
+        if (!key) return [];
+        // 当前筛选结果里有它就按筛选结果翻页，否则退回全部图片，避免搜索后详情翻页错乱
+        var inFiltered = filtered.value.some(function (i) { return i.key === key; });
+        return inFiltered ? filtered.value : images.value;
+      });
+
       var detailItem = computed(function () {
         if (!detail.key) return null;
-        var hit = filtered.value.filter(function (i) { return i.key === detail.key; })[0];
-        if (hit) return hit;
         return images.value.filter(function (i) { return i.key === detail.key; })[0] || null;
       });
 
       var detailPos = computed(function () {
         if (!detail.key) return -1;
-        return filtered.value.findIndex(function (i) { return i.key === detail.key; });
+        return detailList.value.findIndex(function (i) { return i.key === detail.key; });
       });
 
       var detailUrl = computed(function () {
         return detailItem.value ? fileUrl(detailItem.value.key) : '';
       });
 
+      var detailFormat = computed(function () {
+        if (!detailItem.value) return '—';
+        var name = itemName(detailItem.value);
+        var dot = name.lastIndexOf('.');
+        return dot > 0 && dot < name.length - 1 ? name.slice(dot + 1).toUpperCase() : '未知';
+      });
+
+      var detailSizeText = computed(function () {
+        if (detail.w > 0 && detail.h > 0) return detail.w + ' × ' + detail.h + ' px';
+        return '—';
+      });
+
+      var formatStats = computed(function () {
+        var map = {};
+        images.value.forEach(function (img) {
+          var name = itemName(img);
+          var dot = name.lastIndexOf('.');
+          var ext = dot > 0 && dot < name.length - 1 ? name.slice(dot + 1).toLowerCase().slice(0, 8) : 'other';
+          if (!map[ext]) map[ext] = { ext: ext, count: 0, size: 0 };
+          map[ext].count++;
+          map[ext].size += Number(img.size) || 0;
+        });
+        var total = totalSize.value || 1;
+        return Object.keys(map).map(function (k) { return map[k]; })
+          .sort(function (a, b) { return b.size - a.size; })
+          .slice(0, 8)
+          .map(function (f, i) {
+            return {
+              ext: f.ext,
+              count: f.count,
+              size: f.size,
+              pct: Math.max(0.6, f.size / total * 100),
+              color: FORMAT_COLORS[i % FORMAT_COLORS.length]
+            };
+          });
+      });
+
       var uploadDone = computed(function () {
         return upload.items.filter(function (it) { return it.status === 'done' || it.status === 'error'; }).length;
+      });
+
+      var uploadPercent = computed(function () {
+        var items = upload.items;
+        if (!items.length) return 0;
+        var sum = 0;
+        items.forEach(function (it) {
+          if (it.status === 'done' || it.status === 'error') sum += 100;
+          else sum += Number(it.percent) || 0;
+        });
+        return Math.round(sum / items.length);
+      });
+
+      var uploadHasError = computed(function () {
+        return upload.items.some(function (it) { return it.status === 'error'; });
       });
 
       var tsStatusText = computed(function () {
@@ -1363,6 +1661,30 @@ html.dark .auth-glow{opacity:.35}
         return ORIGIN + '/file/' + encodeURIComponent(key);
       }
 
+      function downloadUrl(key) {
+        return fileUrl(key) + '?download=1';
+      }
+
+      function onImgError(event) {
+        var el = event && event.target;
+        if (!el || el.dataset.fallback === '1') return;
+        el.dataset.fallback = '1';
+        if (el.closest && el.closest('.detail-stage')) {
+          detail.w = 0;
+          detail.h = 0;
+        } else {
+          el.classList.add('img-broken');
+        }
+        el.src = FALLBACK_IMG;
+      }
+
+      function onDetailLoad(event) {
+        var el = event && event.target;
+        if (!el || el.dataset.fallback === '1') return;
+        detail.w = Number(el.naturalWidth) || 0;
+        detail.h = Number(el.naturalHeight) || 0;
+      }
+
       function toast(message, type) {
         var id = ++toastSeq;
         toasts.value.push({ id: id, message: message, type: type || 'success' });
@@ -1373,8 +1695,16 @@ html.dark .auth-glow{opacity:.35}
         toastTimers.set(id, timer);
       }
 
-      function copy(text, label) {
-        var ok = function () { toast((label ? label + ' ' : '') + '已复制到剪贴板'); };
+      function copy(text, label, id) {
+        var ok = function () {
+          var token = id || label || 'copy';
+          copiedId.value = token;
+          if (copiedTimer) clearTimeout(copiedTimer);
+          copiedTimer = setTimeout(function () {
+            if (copiedId.value === token) copiedId.value = '';
+          }, 1500);
+          toast((label ? label + ' ' : '') + '已复制到剪贴板');
+        };
         var fallback = function () { return fallbackCopy(text); };
         if (navigator.clipboard && window.isSecureContext) {
           navigator.clipboard.writeText(text).then(ok).catch(function () {
@@ -1495,6 +1825,7 @@ html.dark .auth-glow{opacity:.35}
         var acc = [];
         var cursor = null;
         var pages = 0;
+        var truncated = false;
 
         function step() {
           var q = cursor ? '?cursor=' + encodeURIComponent(cursor) : '';
@@ -1502,7 +1833,8 @@ html.dark .auth-glow{opacity:.35}
             if (Array.isArray(data.files)) acc = acc.concat(data.files);
             cursor = data.cursor || null;
             pages++;
-            if (cursor && pages < 20) return step();
+            if (cursor && pages < MAX_LOAD_PAGES) return step();
+            if (cursor) truncated = true;
             return null;
           });
         }
@@ -1511,6 +1843,7 @@ html.dark .auth-glow{opacity:.35}
           images.value = acc;
           var keys = acc.map(function (i) { return i.key; });
           selected.value = selected.value.filter(function (k) { return keys.indexOf(k) !== -1; });
+          if (truncated) toast('图片超过 ' + MAX_LOAD_PAGES + ' 页，仅加载了前 ' + acc.length + ' 张');
         }).catch(function (err) {
           listError.value = err.message;
         }).then(function () {
@@ -1675,10 +2008,11 @@ html.dark .auth-glow{opacity:.35}
           ts.mode = data.mode || 'strict';
           ts.source = data.source || 'none';
           ts.forceOff = Boolean(data.forceOff);
-          if (ts.enabled) {
+          // 只有登录/初始化页才需要渲染组件；在后台设置页保存密钥时不必加载脚本
+          if (ts.enabled && (view.value === 'login' || view.value === 'setup')) {
             loadTurnstileScript();
             nextTick(function () { setTimeout(renderTurnstile, 60); });
-          } else {
+          } else if (!ts.enabled) {
             ts.error = '';
             ts.token = '';
           }
@@ -1764,7 +2098,9 @@ html.dark .auth-glow{opacity:.35}
       }
 
       function onFilePick(event) {
-        var files = event.target.files;
+        // 必须先把 FileList 拷成普通数组再清空 input：
+        // FileList 是「活的」，清空 value 会把已保存的引用一起清空，导致上传列表为空
+        var files = Array.prototype.slice.call(event.target.files || []);
         event.target.value = '';
         startUpload(files);
       }
@@ -1822,7 +2158,7 @@ html.dark .auth-glow{opacity:.35}
           if (!ok.length) return;
           return loadAll().then(function () {
             if (ok.length <= 8) {
-              result.items = ok.map(function (it) { return { key: it.key, url: it.url }; });
+              result.items = ok.map(function (it) { return { key: it.key, url: it.url, name: it.name }; });
               result.open = true;
             } else {
               toast('已上传 ' + ok.length + ' 张图片' + (failed ? '，失败 ' + failed + ' 张' : ''));
@@ -1953,11 +2289,13 @@ html.dark .auth-glow{opacity:.35}
         detail.key = item.key;
         detail.zoom = 1;
         detail.rotate = 0;
+        detail.w = 0;
+        detail.h = 0;
         detail.open = true;
       }
 
       function stepDetail(delta) {
-        var list = filtered.value;
+        var list = detailList.value;
         if (list.length < 2) return;
         var pos = detailPos.value;
         if (pos < 0) pos = 0;
@@ -1965,6 +2303,52 @@ html.dark .auth-glow{opacity:.35}
         detail.key = list[next].key;
         detail.zoom = 1;
         detail.rotate = 0;
+        detail.w = 0;
+        detail.h = 0;
+      }
+
+      function openRename(item) {
+        if (!item) return;
+        ctx.open = false;
+        renameBox.key = item.key;
+        renameBox.value = itemName(item);
+        renameBox.busy = false;
+        renameBox.open = true;
+        nextTick(function () {
+          if (renameInput.value) {
+            renameInput.value.focus();
+            renameInput.value.select();
+          }
+        });
+      }
+
+      function closeRename() {
+        if (renameBox.busy) return;
+        renameBox.open = false;
+      }
+
+      function submitRename() {
+        if (renameBox.busy) return;
+        var value = String(renameBox.value || '').trim();
+        if (!value) { toast('请输入新的文件名', 'error'); return; }
+        renameBox.busy = true;
+        api('/rename', { method: 'POST', body: { key: renameBox.key, name: value } })
+          .then(function (data) {
+            var key = renameBox.key;
+            images.value = images.value.map(function (img) {
+              if (img.key !== key) return img;
+              return Object.assign({}, img, { name: data.name });
+            });
+            renameBox.open = false;
+            toast('已重命名为 ' + data.name);
+          })
+          .catch(function (err) { toast(err.message, 'error'); })
+          .then(function () { renameBox.busy = false; });
+      }
+
+      function copyAllResult() {
+        if (!result.items.length) return;
+        copy(result.items.map(function (it) { return it.url; }).join('\n'), result.items.length + ' 条直链');
       }
 
       function onTileClick(item) {
@@ -1976,7 +2360,7 @@ html.dark .auth-glow{opacity:.35}
         ctx.item = item;
         ctx.open = true;
         var width = 196;
-        var height = 268;
+        var height = 372;
         ctx.x = event.clientX + width > window.innerWidth ? Math.max(8, event.clientX - width) : event.clientX;
         ctx.y = event.clientY + height > window.innerHeight ? Math.max(8, event.clientY - height) : event.clientY;
       }
@@ -1986,7 +2370,17 @@ html.dark .auth-glow{opacity:.35}
         ctx.open = false;
         if (!item) return;
         if (action === 'preview') { openDetail(item); return; }
+        if (action === 'rename') { openRename(item); return; }
         if (action === 'delete') { removeKeys([item.key]); return; }
+        if (action === 'download') {
+          var a = document.createElement('a');
+          a.href = downloadUrl(item.key);
+          a.download = itemName(item);
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          return;
+        }
         var url = fileUrl(item.key);
         if (action === 'url') copy(url, '直链');
         if (action === 'md') copy('![](' + url + ')', 'Markdown');
@@ -2054,6 +2448,8 @@ html.dark .auth-glow{opacity:.35}
 
         if (event.key === 'Escape') {
           if (ctx.open) { ctx.open = false; return; }
+          if (renameBox.open) { closeRename(); return; }
+          if (helpOpen.value) { helpOpen.value = false; return; }
           if (confirmBox.open) { closeConfirm(false); return; }
           if (result.open) { result.open = false; return; }
           if (detail.open) { detail.open = false; return; }
@@ -2065,10 +2461,17 @@ html.dark .auth-glow{opacity:.35}
 
         if (typing || view.value !== 'app') return;
 
+        if (event.key === '?') {
+          event.preventDefault();
+          helpOpen.value = !helpOpen.value;
+          return;
+        }
+
         if (detail.open && detailItem.value) {
           if (event.key === 'ArrowRight') { event.preventDefault(); stepDetail(1); return; }
           if (event.key === 'ArrowLeft') { event.preventDefault(); stepDetail(-1); return; }
           if (event.key === 'Delete') { event.preventDefault(); removeKeys([detailItem.value.key]); return; }
+          if (event.key === 'r' || event.key === 'R' || event.key === 'F2') { event.preventDefault(); openRename(detailItem.value); return; }
           return;
         }
 
@@ -2149,6 +2552,7 @@ html.dark .auth-glow{opacity:.35}
         window.removeEventListener('paste', onPaste);
         toastTimers.forEach(function (timer) { clearTimeout(timer); });
         toastTimers.clear();
+        if (copiedTimer) clearTimeout(copiedTimer);
       });
 
       return {
@@ -2161,23 +2565,59 @@ html.dark .auth-glow{opacity:.35}
         detail: detail, ctx: ctx, confirmBox: confirmBox, upload: upload, result: result,
         tabTitle: tabTitle, tabSubtitle: tabSubtitle, filtered: filtered, totalSize: totalSize,
         selectedSize: selectedSize, recentCount: recentCount, recent: recent, quotaPct: quotaPct,
-        allSelected: allSelected, detailItem: detailItem, detailPos: detailPos, detailUrl: detailUrl, uploadDone: uploadDone,
+        allSelected: allSelected, detailItem: detailItem, detailPos: detailPos, detailUrl: detailUrl,
+        detailList: detailList, detailFormat: detailFormat, detailSizeText: detailSizeText,
+        uploadDone: uploadDone, uploadPercent: uploadPercent, uploadHasError: uploadHasError,
+        formatStats: formatStats, copiedId: copiedId, renameBox: renameBox, renameInput: renameInput,
+        helpOpen: helpOpen, shortcuts: shortcuts,
         ts: ts, tsBox: tsBox, tsWarning: tsWarning, authCodes: authCodes, appWarning: appWarning,
         settings: settings, tsForm: tsForm, diag: diag, diagBusy: diagBusy, tsBusy: tsBusy,
         tsStatusText: tsStatusText, tsStatusClass: tsStatusClass,
         loadSettings: loadSettings, saveTurnstile: saveTurnstile, clearTurnstile: clearTurnstile,
         runDiagnose: runDiagnose, dismissWarning: dismissWarning, sourceText: sourceText, conclusionText: conclusionText,
-        fmtSize: fmtSize, displayName: displayName, fmtDate: fmtDate, fileUrl: fileUrl, linkFormats: linkFormats,
+        fmtSize: fmtSize, displayName: displayName, itemName: itemName, fmtDate: fmtDate,
+        fileUrl: fileUrl, downloadUrl: downloadUrl, linkFormats: linkFormats,
+        onImgError: onImgError, onDetailLoad: onDetailLoad,
         setTheme: setTheme, cycleTheme: cycleTheme, submitAuth: submitAuth, doLogout: doLogout,
         savePassword: savePassword, pickFiles: pickFiles, onFilePick: onFilePick,
         isSelected: isSelected, toggleOne: toggleOne, toggleAll: toggleAll, invertSelect: invertSelect,
         toggleSelectMode: toggleSelectMode, copySelected: copySelected, removeKeys: removeKeys,
         openDetail: openDetail, stepDetail: stepDetail, onTileClick: onTileClick,
+        openRename: openRename, closeRename: closeRename, submitRename: submitRename,
+        copyAllResult: copyAllResult,
         openCtx: openCtx, ctxAction: ctxAction, closeConfirm: closeConfirm, go: go,
         loadAll: loadAll, copy: copy
       };
     }
   }).mount('#app');
+};
+</script>
+<script>
+(function () {
+  // Vue 依次从三个 CDN 加载，前一个失败自动换下一个，全部失败时给出明确提示
+  var sources = [
+    'https://unpkg.com/vue@3/dist/vue.global.prod.js',
+    'https://cdn.jsdelivr.net/npm/vue@3/dist/vue.global.prod.js',
+    'https://cdnjs.cloudflare.com/ajax/libs/vue/3.4.38/vue.global.prod.js'
+  ];
+  function showLoadError() {
+    var app = document.getElementById('app');
+    if (!app) return;
+    app.removeAttribute('v-cloak');
+    app.innerHTML = '<div style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:#5b6577;font-size:14px;line-height:1.9">'
+      + '页面脚本加载失败：无法从 CDN 获取 Vue。<br>请检查网络（unpkg / jsdelivr / cdnjs）或浏览器插件拦截后刷新页面。</div>';
+  }
+  function load(index) {
+    if (window.Vue) { window.__ihStart(); return; }
+    if (index >= sources.length) { showLoadError(); return; }
+    var s = document.createElement('script');
+    s.src = sources[index];
+    s.async = true;
+    s.onload = function () { if (window.Vue) window.__ihStart(); else load(index + 1); };
+    s.onerror = function () { load(index + 1); };
+    document.head.appendChild(s);
+  }
+  load(0);
 })();
 </script>
 </body>

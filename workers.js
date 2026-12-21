@@ -1,11 +1,21 @@
 /**
- * Cloudflare Workers 图床 · v9.0
+ * Cloudflare Workers 图床 · v10.0
  *
- * 相比 v8.8 的变化：
+ * v10.0 相比 v9.1 的变化：
+ *  - 上传：key 增加随机段避免并发同名覆盖；解析前先看 Content-Length；
+ *          增加魔数（文件头）校验，拒绝「改后缀/改 MIME」的伪造文件
+ *  - 对象：写入 customMetadata.name 保存原始文件名，列表直接回显；
+ *          新增 /api/rename（只改展示名，key 与直链保持不变）
+ *  - 下载：/file/<key>?download=1 以附件形式下载，并带正确的 UTF-8 文件名
+ *  - 安全：HTML 增加 CSP 等安全响应头；/api/status 未登录时不再回显用户名；
+ *          429 响应补 Retry-After
+ *  - 其他：HEAD 请求不再返回正文；支持按需查询对象元数据
+ *
+ * v9.x 的变化：
  *  - 鉴权：随机会话 token（64 位 hex）+ 服务端会话表 + 30 天过期 + 登出吊销
  *  - 口令：加盐 SHA-256 存储，旧明文配置在首次登录时自动升级
  *  - 限流：同一 IP 连续失败 5 次锁定 15 分钟
- *  - 上传：MIME 白名单 + 20MB 上限 + 文件名净化（去前导点 / 截断 / 防重名）
+ *  - 上传：MIME 白名单 + 20MB 上限 + 文件名净化
  *  - 列表：游标分页，不再被 1000 条上限截断
  *  - 安全：/file/ 加 nosniff，SVG 加 CSP 沙箱；API 响应 no-store
  *  - 前端：见 ui.js（自建设计系统，无 Tailwind / Font Awesome 依赖）
@@ -23,6 +33,7 @@ const DIAG_PREFIX = '.diag_';
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
 const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 const MAX_DELETE_KEYS = 200;
+const MAX_NAME_LENGTH = 120;
 const LOGIN_MAX_FAILS = 5;
 const LOGIN_LOCK_MS = 15 * 60 * 1000;
 const LIST_PAGE_SIZE = 1000;
@@ -58,6 +69,28 @@ const MIME_BY_EXT = {
 };
 const ALLOWED_MIME = Object.values(MIME_BY_EXT);
 
+// 页面级安全响应头。Vue 的完整版需要编译模板（new Function），所以必须保留 unsafe-eval；
+// 脚本来源限定为自身 + Vue 的两个 CDN 回退源 + Cloudflare Turnstile。
+const HTML_HEADERS = {
+  'Content-Type': 'text/html;charset=UTF-8',
+  'Cache-Control': 'no-cache',
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'same-origin',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), payment=()',
+  'Content-Security-Policy': [
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://unpkg.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://challenges.cloudflare.com https://*.cloudflare.com",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "font-src 'self' data:",
+    "connect-src 'self' https://challenges.cloudflare.com https://*.cloudflare.com",
+    "frame-src https://challenges.cloudflare.com https://*.cloudflare.com",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ].join('; '),
+};
+
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
@@ -66,13 +99,7 @@ export default {
     if (path.startsWith('/file/')) return serveFile(request, env, url);
     if (path.startsWith('/api/')) return handleApi(request, env, url);
 
-    return new Response(PAGE_HTML, {
-      headers: {
-        'Content-Type': 'text/html;charset=UTF-8',
-        'Cache-Control': 'no-cache',
-        'X-Content-Type-Options': 'nosniff',
-      },
-    });
+    return new Response(request.method === 'HEAD' ? null : PAGE_HTML, { headers: HTML_HEADERS });
   },
 };
 
@@ -96,12 +123,24 @@ async function serveFile(request, env, url) {
   headers.set('Cache-Control', 'public, max-age=31536000, immutable');
   headers.set('Access-Control-Allow-Origin', '*');
   headers.set('X-Content-Type-Options', 'nosniff');
+  headers.set('Accept-Ranges', 'bytes');
+
+  // 展示名来自对象元数据，取不到时从 key 推导（兼容 v9.x 老对象）
+  const fileName = displayNameFromKey(key, object.customMetadata);
+
+  // ?download=1 → 附件下载；默认 inline，避免浏览器把图片当文件下载
+  const asAttachment = url.searchParams.has('download');
+  headers.set(
+    'Content-Disposition',
+    (asAttachment ? 'attachment' : 'inline') + "; filename*=UTF-8''" + encodeRFC5987(fileName)
+  );
 
   // SVG 可以内嵌脚本，用 CSP 沙箱隔离，避免存储型 XSS
   const type = String(headers.get('Content-Type') || '');
   if (type.indexOf('svg') !== -1) {
     headers.set('Content-Security-Policy', "default-src 'none'; style-src 'unsafe-inline'");
   }
+  if (request.method === 'HEAD') return new Response(null, { headers });
   return new Response(object.body, { headers });
 }
 
@@ -130,6 +169,7 @@ async function handleApi(request, env, url) {
     if (path === '/api/settings' && method === 'POST') return await apiUpdateSettings(request, env);
     if (path === '/api/list' && method === 'GET') return await apiList(env, url);
     if (path === '/api/upload' && method === 'POST') return await apiUpload(request, env);
+    if (path === '/api/rename' && method === 'POST') return await apiRename(request, env);
     if (path === '/api/delete' && method === 'POST') return await apiDelete(request, env);
     if (path === '/api/password' && method === 'POST') return await apiPassword(request, env, session);
 
@@ -143,7 +183,8 @@ async function apiStatus(request, env) {
   const config = await readConfig(env);
   if (!config) return json({ setup: false, authed: false });
   const session = await getSession(request, env);
-  return json({ setup: true, authed: Boolean(session), username: config.username });
+  // 未登录时不回显用户名，避免把管理员账号暴露给任何访问者
+  return json({ setup: true, authed: Boolean(session), username: session ? config.username : '' });
 }
 
 async function apiSetup(request, env) {
@@ -168,7 +209,11 @@ async function apiLogin(request, env) {
   const record = await readThrottle(env, ip);
   if (record && record.until > Date.now()) {
     const wait = Math.ceil((record.until - Date.now()) / 1000);
-    return json({ error: '尝试次数过多，请 ' + Math.ceil(wait / 60) + ' 分钟后再试', retryAfter: wait }, 429);
+    return json(
+      { error: '尝试次数过多，请 ' + Math.ceil(wait / 60) + ' 分钟后再试', retryAfter: wait },
+      429,
+      { 'Retry-After': String(wait) }
+    );
   }
 
   const body = await safeJson(request);
@@ -185,7 +230,8 @@ async function apiLogin(request, env) {
       // 验证失败也要计入限流
       const after = await bumpThrottle(env, ip);
       if (after.until > Date.now()) {
-        return json({ error: '连续失败次数过多，已临时锁定 15 分钟' }, 429);
+        const wait = Math.ceil((after.until - Date.now()) / 1000);
+        return json({ error: '连续失败次数过多，已临时锁定 15 分钟', retryAfter: wait }, 429, { 'Retry-After': String(wait) });
       }
       return json({
         error: '人机验证未通过',
@@ -204,7 +250,11 @@ async function apiLogin(request, env) {
     const after = await bumpThrottle(env, ip);
     if (after.until > Date.now()) {
       const wait = Math.ceil((after.until - Date.now()) / 1000);
-      return json({ error: '连续失败次数过多，已临时锁定 15 分钟', retryAfter: wait }, 429);
+      return json(
+        { error: '连续失败次数过多，已临时锁定 15 分钟', retryAfter: wait },
+        429,
+        { 'Retry-After': String(wait) }
+      );
     }
     const left = Math.max(0, LOGIN_MAX_FAILS - after.count);
     return json({ error: '用户名或密码错误，还可尝试 ' + left + ' 次' }, 401);
@@ -232,7 +282,7 @@ async function apiList(env, url) {
 
   // 正常情况下一次 list 即可；仅当整页都被内部 key 占满时继续翻页，避免出现空列表
   do {
-    const options = { limit: LIST_PAGE_SIZE };
+    const options = { limit: LIST_PAGE_SIZE, include: ['customMetadata'] };
     if (cursor) options.cursor = cursor;
 
     const result = await env.BUCKET.list(options);
@@ -240,6 +290,7 @@ async function apiList(env, url) {
       if (isInternalKey(item.key)) continue;
       files.push({
         key: item.key,
+        name: displayNameFromKey(item.key, item.customMetadata),
         size: item.size,
         uploaded: toIso(item.uploaded),
       });
@@ -253,7 +304,18 @@ async function apiList(env, url) {
 }
 
 async function apiUpload(request, env) {
-  const form = await request.formData();
+  // 解析 multipart 之前先用 Content-Length 挡掉明显超限的请求，避免白读一遍 20MB+
+  const declaredLength = Number(request.headers.get('Content-Length') || 0);
+  if (declaredLength > MAX_UPLOAD_BYTES + 1024 * 1024) {
+    return json({ error: '文件超过 ' + Math.round(MAX_UPLOAD_BYTES / 1024 / 1024) + 'MB 上限' }, 413);
+  }
+
+  let form;
+  try {
+    form = await request.formData();
+  } catch (e) {
+    return json({ error: '请求体格式错误，需要 multipart/form-data' }, 400);
+  }
   const file = form.get('file');
   if (!file || typeof file === 'string') return json({ error: '没有收到文件' }, 400);
 
@@ -266,10 +328,58 @@ async function apiUpload(request, env) {
   const type = detectType(file);
   if (!type) return json({ error: '不支持的文件类型，仅允许常见图片格式' }, 415);
 
-  const key = Date.now() + '_' + sanitizeName(file.name);
-  await env.BUCKET.put(key, file, { httpMetadata: { contentType: type } });
+  // 魔数校验：拒绝把任意文件改个后缀 / 改个 MIME 就传上来
+  const mismatch = await checkFileSignature(file, type);
+  if (mismatch) return json({ error: mismatch }, 415);
 
-  return json({ success: true, file: { key: key, size: size, uploaded: new Date().toISOString() } });
+  const originalName = rawFileName(file.name);
+  const key = makeObjectKey(file.name);
+  await env.BUCKET.put(key, file, {
+    httpMetadata: { contentType: type },
+    customMetadata: { name: encodeURIComponent(originalName) },
+  });
+
+  return json({
+    success: true,
+    file: { key: key, name: originalName, size: size, uploaded: new Date().toISOString() },
+  });
+}
+
+async function apiRename(request, env) {
+  const body = await safeJson(request);
+  const key = String(body.key || '');
+  const input = String(body.name || '').trim();
+
+  if (!key || isInternalKey(key)) return json({ error: '对象不存在' }, 400);
+  if (!input) return json({ error: '请输入新的文件名' }, 400);
+  if (input.length > MAX_NAME_LENGTH) {
+    return json({ error: '文件名过长（最多 ' + MAX_NAME_LENGTH + ' 个字符）' }, 400);
+  }
+  if (/[\\/:*?"<>|\u0000-\u001f\u007f]/.test(input)) {
+    return json({ error: '文件名不能包含 \\ / : * ? " < > | 等字符' }, 400);
+  }
+
+  const object = await env.BUCKET.get(key);
+  if (!object) return json({ error: '对象不存在或已被删除' }, 404);
+
+  // 新名字没写扩展名时自动补上旧扩展名；写了就校验是否仍在白名单内
+  const oldName = displayNameFromKey(key, object.customMetadata);
+  const oldExt = extOf(oldName);
+  let finalName = input;
+  if (!extOf(finalName) && oldExt && MIME_BY_EXT[oldExt]) finalName = finalName + '.' + oldExt;
+  const newExt = extOf(finalName);
+  if (newExt && !MIME_BY_EXT[newExt]) {
+    return json({ error: '不支持的图片扩展名：.' + newExt + '（支持 ' + Object.keys(MIME_BY_EXT).join(' / ') + '）' }, 400);
+  }
+
+  // 只改元数据里的展示名，key 不变 → 已经发出的直链不会失效
+  const buffer = await object.arrayBuffer();
+  await env.BUCKET.put(key, buffer, {
+    httpMetadata: object.httpMetadata,
+    customMetadata: Object.assign({}, object.customMetadata, { name: encodeURIComponent(finalName) }),
+  });
+
+  return json({ success: true, key: key, name: finalName });
 }
 
 async function apiDelete(request, env) {
@@ -799,6 +909,108 @@ function sanitizeName(name) {
   return base || 'image_' + Date.now();
 }
 
+/** 只取文件名部分并去掉控制字符（用于展示名，不参与生成 key） */
+function rawFileName(name) {
+  let base = String(name || '');
+  const slash = Math.max(base.lastIndexOf('/'), base.lastIndexOf('\\'));
+  if (slash >= 0) base = base.slice(slash + 1);
+  base = base.replace(/[\u0000-\u001f\u007f]/g, '').trim();
+  return base.slice(0, MAX_NAME_LENGTH) || 'image';
+}
+
+function makeObjectKey(originalName) {
+  // 时间戳保证按上传时间有序；随机段避免同一毫秒内并发上传同名文件互相覆盖
+  return Date.now() + '_' + randomHex(3) + '_' + sanitizeName(originalName);
+}
+
+function extOf(name) {
+  const s = String(name || '');
+  const dot = s.lastIndexOf('.');
+  if (dot < 0 || dot === s.length - 1) return '';
+  return s.slice(dot + 1).toLowerCase();
+}
+
+/** 从 key 还原文件名，兼容 v9.x 的「时间戳_名字」与 v10 的「时间戳_随机_名字」 */
+function nameFromKey(key) {
+  const s = String(key || '');
+  return s.replace(/^\d+_(?:[0-9a-f]{6}_)?/, '') || s;
+}
+
+function displayNameFromKey(key, meta) {
+  if (meta && typeof meta.name === 'string' && meta.name) {
+    try { return decodeURIComponent(meta.name); } catch (e) { /* 元数据损坏时回退到 key */ }
+  }
+  return nameFromKey(key);
+}
+
+/** RFC 5987：Content-Disposition 的 filename* 需要百分号编码，并转义 attr-char 之外的分隔符 */
+function encodeRFC5987(value) {
+  return encodeURIComponent(String(value || 'image'))
+    .replace(/['()*]/g, function (c) { return '%' + c.charCodeAt(0).toString(16).toUpperCase(); });
+}
+
+/**
+ * 魔数（文件头）校验：MIME 与扩展名都是客户端可伪造的，只有文件头相对可靠。
+ * 返回 null 表示通过，返回字符串表示拒绝原因。
+ */
+async function checkFileSignature(file, type) {
+  let bytes;
+  try {
+    bytes = new Uint8Array(await file.slice(0, 4096).arrayBuffer());
+  } catch (e) {
+    return null; // 读不到头部就放行，避免因运行时差异误伤正常上传
+  }
+  if (!bytes.length) return '文件内容为空';
+
+  const starts = function (sig, offset) {
+    const at = offset || 0;
+    if (bytes.length < at + sig.length) return false;
+    for (let i = 0; i < sig.length; i++) if (bytes[at + i] !== sig[i]) return false;
+    return true;
+  };
+  const ascii = function (offset, length) {
+    let out = '';
+    const end = Math.min(bytes.length, offset + length);
+    for (let i = offset; i < end; i++) out += String.fromCharCode(bytes[i]);
+    return out;
+  };
+
+  if (type === 'image/jpeg') return starts([0xff, 0xd8, 0xff]) ? null : '文件内容不是有效的 JPEG 图片';
+  if (type === 'image/png') {
+    return starts([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]) ? null : '文件内容不是有效的 PNG 图片';
+  }
+  if (type === 'image/gif') {
+    const head = ascii(0, 6);
+    return (head === 'GIF87a' || head === 'GIF89a') ? null : '文件内容不是有效的 GIF 图片';
+  }
+  if (type === 'image/webp') {
+    return (ascii(0, 4) === 'RIFF' && ascii(8, 4) === 'WEBP') ? null : '文件内容不是有效的 WebP 图片';
+  }
+  if (type === 'image/bmp') return ascii(0, 2) === 'BM' ? null : '文件内容不是有效的 BMP 图片';
+  if (type === 'image/x-icon') {
+    const ok = starts([0x00, 0x00, 0x01, 0x00]) || starts([0x00, 0x00, 0x02, 0x00]);
+    return ok ? null : '文件内容不是有效的 ICO 图片';
+  }
+  if (type === 'image/avif') {
+    if (ascii(4, 4) !== 'ftyp') return '文件内容不是有效的 AVIF 图片';
+    const brand = ascii(8, 64);
+    return /avif|avis|mif1|msf1/.test(brand) ? null : '文件内容不是有效的 AVIF 图片';
+  }
+  if (type === 'image/svg+xml') {
+    let head = '';
+    try {
+      head = new TextDecoder('utf-8').decode(bytes).replace(/^\uFEFF/, '').trim().toLowerCase();
+    } catch (e) {
+      return '文件内容不是有效的 SVG 图片';
+    }
+    const looksSvg = head.startsWith('<svg')
+      || ((head.startsWith('<?xml') || head.startsWith('<!--') || head.startsWith('<!doctype svg'))
+        && head.indexOf('<svg') !== -1);
+    return looksSvg ? null : '文件内容不是有效的 SVG 图片';
+  }
+  return null;
+}
+
 function toIso(value) {
   if (value instanceof Date) return value.toISOString();
   if (typeof value === 'number') return new Date(value).toISOString();
@@ -814,12 +1026,15 @@ async function safeJson(request) {
   }
 }
 
-function json(data, status) {
+function json(data, status, extraHeaders) {
+  const headers = {
+    'Content-Type': 'application/json;charset=UTF-8',
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+  };
+  if (extraHeaders) Object.assign(headers, extraHeaders);
   return new Response(JSON.stringify(data), {
     status: status || 200,
-    headers: {
-      'Content-Type': 'application/json;charset=UTF-8',
-      'Cache-Control': 'no-store',
-    },
+    headers: headers,
   });
 }

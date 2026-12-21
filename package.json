@@ -1,6 +1,6 @@
 {
   "name": "cf-image-hosting",
-  "version": "1.0.0",
+  "version": "10.0.0",
   "private": true,
   "type": "module",
   "description": "Cloudflare Workers + R2 图床（自动创建并绑定 R2）",
